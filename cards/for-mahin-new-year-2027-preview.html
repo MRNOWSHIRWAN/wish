@@ -1442,7 +1442,7 @@ html,body{height:100%;overflow:hidden}
     function blocksFor(d) {
       var name = d.to || 'you';
       var B = [];
-      function add(kind, html, glue) { B.push({ kind: kind, html: html, glue: !!glue }); }
+      function add(kind, html, glue, keep) { B.push({ kind: kind, html: html, glue: !!glue, keep: !!keep }); }
 
       if (d.recap) add('epigraph', '<div class="ny-epigraph"><p class="ny-recap">' + esc(d.recap) + '</p></div>');
 
@@ -1464,9 +1464,9 @@ html,body{height:100%;overflow:hidden}
       if (d.promises.length) {
         var lab = d.promises.length === 1 ? 'One promise'
           : (['', 'One', 'Two', 'Three'][d.promises.length] || d.promises.length) + ' promises';
-        add('label', '<h2 class="ny-lab">' + esc(lab) + '</h2>', true);
+        add('label', '<h2 class="ny-lab">' + esc(lab) + '</h2>', true, true);
         d.promises.forEach(function (p, i) {
-          if (String(p).trim()) add('promise', '<div class="ny-prom-i"><span class="ny-num" aria-hidden="true">' + romanNum(i + 1) + '</span><p>' + esc(p) + '</p></div>');
+          if (String(p).trim()) add('promise', '<div class="ny-prom-i"><span class="ny-num" aria-hidden="true">' + romanNum(i + 1) + '</span><p>' + esc(p) + '</p></div>', false, true);
         });
       }
 
@@ -1553,19 +1553,19 @@ html,body{height:100%;overflow:hidden}
       inner.innerHTML = '';
       pages = [];
       var blocks = blocksFor(d);
-      var cur = null, lastGlue = null;
+      var cur = null, lastGlue = null, keepGroup = [];
 
       pages.push(titlePage(d));
 
       blocks.forEach(function (b, i) {
         if (b.kind === 'plates') {
-          if (cur) { pages.push(cur); cur = null; lastGlue = null; }
+          if (cur) { pages.push(cur); cur = null; lastGlue = null; keepGroup = []; }
           d.photos.forEach(function (p, j) { pages.push(platePage(p, j)); });
           return;
         }
 
         var el = document.createElement('div');
-        el.className = 'ny-blk';
+        el.className = 'ny-blk' + (b.keep ? ' ny-keep' : '');
         el.innerHTML = b.html;
 
         if (!cur) cur = newPage();
@@ -1575,27 +1575,37 @@ html,body{height:100%;overflow:hidden}
         if (over) {
           cur.body.removeChild(el);
           var carry = [];
-          if (lastGlue && lastGlue.parentNode === cur.body && cur.body.lastElementChild === lastGlue) {
-            cur.body.removeChild(lastGlue);
+          if (b.keep && keepGroup.length && keepGroup[0].parentNode === cur.body) {
+            keepGroup.slice().forEach(function (x) { carry.push(x); });
+          } else if (lastGlue && lastGlue.parentNode === cur.body && cur.body.lastElementChild === lastGlue) {
             carry.push(lastGlue);
           }
-          if (!cur.body.children.length) {
+          carry.forEach(function (x) { cur.body.removeChild(x); });
+          if (!cur.body.children.length && !carry.length) {
             /* one block that cannot fit on its own: let that page scroll */
-            carry.forEach(function (x) { cur.body.appendChild(x); });
             cur.body.appendChild(el);
             cur.el.classList.add('ny-leaf--scroll');
             pages.push(cur);
             cur = null;
             lastGlue = null;
+            keepGroup = [];
+          } else if (!cur.body.children.length) {
+            /* the keep-group was the whole page: reuse this page */
+            carry.forEach(function (x) { cur.body.appendChild(x); });
+            cur.body.appendChild(el);
+            keepGroup = b.keep ? carry.concat([el]) : [];
+            lastGlue = b.glue ? el : null;
           } else {
             pages.push(cur);
             cur = newPage();
             carry.forEach(function (x) { cur.body.appendChild(x); });
             cur.body.appendChild(el);
+            keepGroup = b.keep ? carry.concat([el]) : [];
             lastGlue = b.glue ? el : null;
           }
         } else {
           lastGlue = b.glue ? el : null;
+          if (b.keep) keepGroup.push(el); else keepGroup = [];
         }
       });
 
