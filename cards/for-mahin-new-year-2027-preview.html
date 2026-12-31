@@ -1601,13 +1601,14 @@ html,body{height:100%;overflow:hidden}
 
       if (cur) pages.push(cur);
 
+      /* measure, settle, measure again: the second pass catches pages whose
+         height only lands once the first split has been laid out */
       fitPages();
-
-      pages.forEach(function (p, i) {
-        var f = p.el.querySelector('.ny-folio');
-        if (f && p.kind !== 'title') f.textContent = romanNum(i + 1);
-        if (p.kind === 'title' && f) f.textContent = '';
-      });
+      void inner.offsetHeight;
+      fitPages();
+      void inner.offsetHeight;
+      fitPages();
+      numberPages();
     }
 
 
@@ -1632,6 +1633,14 @@ html,body{height:100%;overflow:hidden}
         }
         if (!fits(p.body, 0)) p.el.classList.add('ny-leaf--scroll');
       }
+    }
+
+    function numberPages() {
+      pages.forEach(function (p, i) {
+        var f = p.el.querySelector('.ny-folio');
+        if (!f) return;
+        f.textContent = p.kind === 'title' ? '' : romanNum(i + 1);
+      });
     }
 
     function paintCurrent(i) {
@@ -1760,8 +1769,8 @@ html,body{height:100%;overflow:hidden}
       setTimeout(function () {
         var before = pages.length;
         fitPages();
-        if (pages.length !== before) paintCurrent(Math.min(idx, pages.length - 1));
-      }, 350);
+        if (pages.length !== before) { numberPages(); paintCurrent(Math.min(idx, pages.length - 1)); }
+      }, 400);
       return pages.length;
     }
 
