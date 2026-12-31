@@ -1622,6 +1622,7 @@ html,body{height:100%;overflow:hidden}
       fitPages();
       numberPages();
       resettle();
+      numberPages();
     }
 
 
@@ -1682,8 +1683,18 @@ html,body{height:100%;overflow:hidden}
     }
 
     function numberPages() {
+      /* if the leaves are not in page order, put every one of them back in
+         order; skipping already-attached leaves left stale ones at the end */
+      var mis = inner.children.length !== pages.length, k;
+      if (!mis) {
+        for (k = 0; k < pages.length; k++) {
+          if (inner.children[k] !== pages[k].el) { mis = true; break; }
+        }
+      }
+      if (mis) {
+        pages.forEach(function (p) { inner.appendChild(p.el); });
+      }
       pages.forEach(function (p, i) {
-        if (p.el.parentNode !== inner) inner.appendChild(p.el);
         var f = p.el.querySelector('.ny-folio');
         if (f) f.textContent = p.kind === 'title' ? '' : romanNum(i + 1);
       });
