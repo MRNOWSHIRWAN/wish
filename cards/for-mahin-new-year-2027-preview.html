@@ -1660,10 +1660,18 @@ html,body{height:100%;overflow:hidden}
           var p = pages[i];
           if (p.kind !== 'text' || !p.body) continue;
           if (p.body.scrollHeight - p.body.clientHeight <= 1) continue;
-          if (p.body.children.length < 2) continue;
-          var last = p.body.lastElementChild;
+          var kids = p.body.children;
+          if (kids.length < 2) continue;
+          var runStart = kids.length - 1;
+          if (kids[runStart].classList && kids[runStart].classList.contains('ny-keep')) {
+            while (runStart > 0 && kids[runStart - 1].classList.contains('ny-keep')) runStart--;
+          }
+          /* a page that is nothing but one keep block is never broken apart */
+          if (runStart === 0) continue;
+          var move = [];
+          for (var g = runStart; g < kids.length; g++) move.push(kids[g]);
           var np = newPage();
-          np.body.appendChild(last);
+          move.forEach(function (x) { np.body.appendChild(x); });
           var head = np.body.firstElementChild;
           var prev = p.body.lastElementChild;
           if (prev && prev.querySelector && prev.querySelector('.ny-lab')) {
