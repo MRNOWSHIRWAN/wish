@@ -1765,13 +1765,7 @@ html,body{height:100%;overflow:hidden}
 
       void root.offsetWidth;
       root.classList.add('is-on');
-      /* one more pass with the book on screen: anything that still does not fit
-         gets split, so a page can never cut its last lines */
-      setTimeout(function () {
-        var before = pages.length;
-        fitPages();
-        if (pages.length !== before) { numberPages(); paintCurrent(Math.min(idx, pages.length - 1)); }
-      }, 400);
+
       return pages.length;
     }
 
