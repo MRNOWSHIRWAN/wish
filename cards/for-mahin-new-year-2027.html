@@ -843,8 +843,9 @@ body{margin:0;background:var(--ink)}
       if (p && typeof p.then === 'function') {
         p.then(function () { on = true; broken = false; label(); },
                function (err) {
-                 if (err && err.name === 'NotAllowedError') { on = false; label(); }
-                 else { fail(); }
+                 if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+                   on = false; label();
+                 } else { fail(); }
                });
       } else {
         on = true; broken = false; label();
