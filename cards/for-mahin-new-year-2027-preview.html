@@ -1444,7 +1444,7 @@ html,body{height:100%;overflow:hidden}
     function blocksFor(d) {
       var name = d.to || 'you';
       var B = [];
-      function add(kind, html, glue, keep) { B.push({ kind: kind, html: html, glue: !!glue, keep: !!keep }); }
+      function add(kind, html, glue, keep) { B.push({ kind: kind, html: html, glue: !!glue, keep: keep || '' }); }
 
       if (d.recap) add('epigraph', '<div class="ny-epigraph"><p class="ny-recap">' + esc(d.recap) + '</p></div>');
 
@@ -1457,18 +1457,18 @@ html,body{height:100%;overflow:hidden}
       }
 
       if (d.reasons.length) {
-        add('label', '<h2 class="ny-lab">Reasons</h2>', true, true);
+        add('label', '<h2 class="ny-lab">Reasons</h2>', true, 'reasons');
         d.reasons.forEach(function (r) {
-          if (String(r).trim()) add('reason', '<p class="ny-reason">' + esc(r) + '</p>', false, true);
+          if (String(r).trim()) add('reason', '<p class="ny-reason">' + esc(r) + '</p>', false, 'reasons');
         });
       }
 
       if (d.promises.length) {
         var lab = d.promises.length === 1 ? 'One promise'
           : (['', 'One', 'Two', 'Three'][d.promises.length] || d.promises.length) + ' promises';
-        add('label', '<h2 class="ny-lab">' + esc(lab) + '</h2>', true, true);
+        add('label', '<h2 class="ny-lab">' + esc(lab) + '</h2>', true, 'promises');
         d.promises.forEach(function (p, i) {
-          if (String(p).trim()) add('promise', '<div class="ny-prom-i"><span class="ny-num" aria-hidden="true">' + romanNum(i + 1) + '</span><p>' + esc(p) + '</p></div>', false, true);
+          if (String(p).trim()) add('promise', '<div class="ny-prom-i"><span class="ny-num" aria-hidden="true">' + romanNum(i + 1) + '</span><p>' + esc(p) + '</p></div>', false, 'promises');
         });
       }
 
@@ -1555,7 +1555,7 @@ html,body{height:100%;overflow:hidden}
       inner.innerHTML = '';
       pages = [];
       var blocks = blocksFor(d);
-      var cur = null, lastGlue = null, keepGroup = [];
+      var cur = null, lastGlue = null, keepGroup = [], keepName = '';
 
       pages.push(titlePage(d));
 
@@ -1567,7 +1567,7 @@ html,body{height:100%;overflow:hidden}
         }
 
         var el = document.createElement('div');
-        el.className = 'ny-blk' + (b.keep ? ' ny-keep' : '');
+        el.className = 'ny-blk' + (b.keep ? ' ny-keep ny-keep--' + b.keep : '');
         el.innerHTML = b.html;
 
         if (!cur) cur = newPage();
@@ -1577,7 +1577,7 @@ html,body{height:100%;overflow:hidden}
         if (over) {
           cur.body.removeChild(el);
           var carry = [];
-          if (b.keep && keepGroup.length && keepGroup[0].parentNode === cur.body) {
+          if (b.keep && b.keep === keepName && keepGroup.length && keepGroup[0].parentNode === cur.body) {
             keepGroup.slice().forEach(function (x) { carry.push(x); });
           } else if (lastGlue && lastGlue.parentNode === cur.body && cur.body.lastElementChild === lastGlue) {
             carry.push(lastGlue);
@@ -1591,11 +1591,13 @@ html,body{height:100%;overflow:hidden}
             cur = null;
             lastGlue = null;
             keepGroup = [];
+            keepName = '';
           } else if (!cur.body.children.length) {
             /* the keep-group was the whole page: reuse this page */
             carry.forEach(function (x) { cur.body.appendChild(x); });
             cur.body.appendChild(el);
             keepGroup = b.keep ? carry.concat([el]) : [];
+            keepName = b.keep || '';
             lastGlue = b.glue ? el : null;
           } else {
             pages.push(cur);
@@ -1603,11 +1605,18 @@ html,body{height:100%;overflow:hidden}
             carry.forEach(function (x) { cur.body.appendChild(x); });
             cur.body.appendChild(el);
             keepGroup = b.keep ? carry.concat([el]) : [];
+            keepName = b.keep || '';
             lastGlue = b.glue ? el : null;
           }
         } else {
           lastGlue = b.glue ? el : null;
-          if (b.keep) keepGroup.push(el); else keepGroup = [];
+          if (b.keep) {
+            if (b.keep !== keepName) { keepGroup = []; keepName = b.keep; }
+            keepGroup.push(el);
+          } else {
+            keepGroup = [];
+            keepName = '';
+          }
         }
       });
 
@@ -1663,8 +1672,9 @@ html,body{height:100%;overflow:hidden}
           var kids = p.body.children;
           if (kids.length < 2) continue;
           var runStart = kids.length - 1;
-          if (kids[runStart].classList && kids[runStart].classList.contains('ny-keep')) {
-            while (runStart > 0 && kids[runStart - 1].classList.contains('ny-keep')) runStart--;
+          var km = (kids[runStart].className || '').match(/ny-keep--[a-z]+/);
+          if (km) {
+            while (runStart > 0 && (' ' + kids[runStart - 1].className + ' ').indexOf(' ' + km[0] + ' ') > -1) runStart--;
           }
           /* a page that is nothing but one keep block is never broken apart */
           if (runStart === 0) continue;
