@@ -584,7 +584,7 @@ body{margin:0;background:var(--ink)}
 
     if (opts.sound !== false) {
       h.push('<button class="ny-sound" id="ny-sound" type="button" aria-pressed="false">Sound off</button>');
-      h.push('<audio id="ny-track" preload="none" loop playsinline aria-hidden="true" src="https://nowshirwan.me/wish/dilruba-dilnasheen-rito-riba.mp3"></audio>');
+      h.push('<audio id="ny-track" preload="auto" playsinline aria-hidden="true" src="https://nowshirwan.me/wish/dilruba-dilnasheen-rito-riba.mp3"></audio>');
     }
 
     h.push('<section class="ny-hero">');
@@ -813,9 +813,13 @@ body{margin:0;background:var(--ink)}
     return { master: master, filter: filter, oscs: oscs, level: 0.05 };
   }
 
+  /* the track runs 2:49 and opens on an intro; the card starts on the chorus hook
+     ("dilruba dilnasheen, ba-khuda tu haseen") and loops that section, not the whole song */
+  var HOOK = { start: 48.45, end: 73.05 };
+
   /* the sound control plays the track; the toggle is the gesture that starts it */
   var SOUND = (function () {
-    var el = null, btn = null, on = false, broken = false;
+    var el = null, btn = null, on = false, broken = false, armed = false, timer = null;
 
     function label() {
       if (!btn) return;
@@ -828,27 +832,79 @@ body{margin:0;background:var(--ink)}
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
-    function fail() { on = false; broken = true; label(); }
+    function fail() { on = false; broken = true; disarm(); stopTick(); label(); }
+
+    /* the hook is all the card plays: stay inside it, and come back to its start
+       rather than to 0:00 when it runs out */
+    function toHook() {
+      if (!el) return;
+      try {
+        if (!el.duration || !isFinite(el.duration)) return;
+        if (el.currentTime < HOOK.start || el.currentTime >= HOOK.end - 0.05) el.currentTime = HOOK.start;
+      } catch (e) {}
+    }
+
+    function guard() {
+      if (!el || el.paused) return;
+      try { if (el.currentTime >= HOOK.end) el.currentTime = HOOK.start; } catch (e) {}
+    }
+
+    function startTick() {
+      stopTick();
+      timer = global.setInterval(guard, 40);
+    }
+
+    function stopTick() {
+      if (timer) { global.clearInterval(timer); timer = null; }
+    }
 
     function stop() {
+      stopTick();
       if (el) { try { el.pause(); } catch (e) {} }
       on = false;
       label();
     }
 
+    var GESTURES = ['pointerdown', 'touchstart', 'click', 'wheel', 'keydown'];
+
+    function disarm() {
+      if (!armed) return;
+      armed = false;
+      GESTURES.forEach(function (t) { document.removeEventListener(t, onGesture, true); });
+      global.removeEventListener('scroll', onGesture, true);
+    }
+
+    function onGesture(ev) {
+      if (btn && ev && ev.target && btn.contains(ev.target)) return;
+      disarm();
+      if (!on && !broken) start();
+    }
+
+    /* a page that loads with no gesture is not allowed to start unmuted audio, so the
+       attempt below can be refused; this arms the first tap, scroll or keypress as the
+       fallback and takes itself off again the moment one of them arrives */
+    function arm() {
+      if (armed) return;
+      armed = true;
+      GESTURES.forEach(function (t) { document.addEventListener(t, onGesture, true); });
+      global.addEventListener('scroll', onGesture, true);
+    }
+
     function start() {
       if (!el) { fail(); return; }
+      toHook();
       var p;
       try { p = el.play(); } catch (e) { fail(); return; }
       if (p && typeof p.then === 'function') {
-        p.then(function () { on = true; broken = false; label(); },
-               function (err) {
-                 if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
-                   on = false; label();
-                 } else { fail(); }
-               });
+        p.then(function () {
+          on = true; broken = false; label(); toHook(); startTick(); disarm();
+        }, function (err) {
+          if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+            on = false; label(); arm();
+          } else { fail(); }
+        });
       } else {
-        on = true; broken = false; label();
+        on = true; broken = false; label(); startTick(); disarm();
       }
     }
 
@@ -857,16 +913,25 @@ body{margin:0;background:var(--ink)}
       el = (host || document).querySelector('#ny-track');
       if (!btn) return;
       if (!el) { broken = true; label(); btn.disabled = true; return; }
-      el.loop = true;
+      el.loop = false;
+      el.muted = false;
+      el.addEventListener('loadedmetadata', toHook);
+      el.addEventListener('canplay', toHook);
+      el.addEventListener('timeupdate', guard);
       el.addEventListener('error', fail);
-      el.addEventListener('ended', function () { on = false; label(); });
+      el.addEventListener('pause', function () { if (on) { on = false; stopTick(); label(); } });
+      el.addEventListener('ended', function () { on = false; stopTick(); label(); toHook(); });
       btn.addEventListener('click', function () {
         if (on) { stop(); return; }
         broken = false;
         if (el.error) { try { el.load(); } catch (e) {} }
+        disarm();
         start();
       });
       label();
+      /* no gesture has reached the page yet: try to start it unmuted anyway */
+      toHook();
+      start();
     }
 
     return { bind: bind, stop: stop, start: start, isOn: function () { return on; } };
