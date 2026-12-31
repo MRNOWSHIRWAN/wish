@@ -654,7 +654,9 @@ html,body{height:100%;overflow:hidden}
   font-size:clamp(18px,4.6vw,22px);line-height:1.5;color:var(--ivory);
   text-wrap:balance;
 }
-.ny-blk .ny-lab{margin-bottom:clamp(10px,2vh,16px)}
+.ny-blk .ny-lab{margin-bottom:clamp(10px,2vh,16px);margin-top:clamp(22px,3.4vh,32px)}
+.ny-leaf-body>.ny-blk:first-child .ny-lab{margin-top:0}
+.ny-blk .ny-epigraph{margin-bottom:clamp(10px,2vh,18px)}
 
 @media (min-width:760px){
   .ny-book-in{width:min(70vw,640px);height:min(84vh,740px);height:min(84svh,740px)}
@@ -1619,6 +1621,7 @@ html,body{height:100%;overflow:hidden}
       void inner.offsetHeight;
       fitPages();
       numberPages();
+      resettle();
     }
 
 
@@ -1643,6 +1646,39 @@ html,body{height:100%;overflow:hidden}
         }
         if (!fits(p.body, 0)) p.el.classList.add('ny-leaf--scroll');
       }
+    }
+
+    /* the pages are measured before the leaves are attached, and attaching plus
+       font loading can make a page grow a little. This pass re-checks real
+       heights and keeps moving the last block on until every page fits. */
+    function resettle() {
+      var guard = 0, moved = true;
+      while (moved && guard++ < 60) {
+        moved = false;
+        for (var i = 0; i < pages.length; i++) {
+          var p = pages[i];
+          if (p.kind !== 'text' || !p.body) continue;
+          if (p.body.scrollHeight - p.body.clientHeight <= 1) continue;
+          if (p.body.children.length < 2) continue;
+          var last = p.body.lastElementChild;
+          var np = newPage();
+          np.body.appendChild(last);
+          var head = np.body.firstElementChild;
+          var prev = p.body.lastElementChild;
+          if (prev && prev.querySelector && prev.querySelector('.ny-lab')) {
+            np.body.insertBefore(prev, head);
+          }
+          pages.splice(i + 1, 0, np);
+          numberPages();
+          moved = true;
+          break;
+        }
+      }
+      pages.forEach(function (p) {
+        if (p.kind === 'text' && p.body && p.body.scrollHeight - p.body.clientHeight > 1) {
+          p.el.classList.add('ny-leaf--scroll');
+        }
+      });
     }
 
     function numberPages() {
