@@ -1637,9 +1637,9 @@ html,body{height:100%;overflow:hidden}
 
     function numberPages() {
       pages.forEach(function (p, i) {
+        if (p.el.parentNode !== inner) inner.appendChild(p.el);
         var f = p.el.querySelector('.ny-folio');
-        if (!f) return;
-        f.textContent = p.kind === 'title' ? '' : romanNum(i + 1);
+        if (f) f.textContent = p.kind === 'title' ? '' : romanNum(i + 1);
       });
     }
 
