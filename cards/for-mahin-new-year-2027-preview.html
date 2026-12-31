@@ -474,7 +474,7 @@ html,body{height:100%;overflow:hidden}
   transform:translateY(16%) scale(.99);opacity:0;
   transition:transform 1s var(--ease-out), opacity .5s var(--ease-out);
 }
-.ny-env.is-open .ny-env-letter{transform:translateY(-55%) scale(1);opacity:1}
+.ny-env.is-open .ny-env-letter{transform:translateY(-55%) scale(1);opacity:1;transition-delay:.12s}
 .ny-env-flap{
   position:absolute;left:0;right:0;top:0;height:60%;z-index:3;
   background:linear-gradient(180deg,#f8f3e8 0%,#ece3d2 58%,#dfd4bf 100%);
@@ -495,7 +495,7 @@ html,body{height:100%;overflow:hidden}
   z-index:4;
   transition:opacity .45s var(--ease-out), transform .55s var(--ease-out);
 }
-.ny-env.is-open .ny-env-seal{opacity:0;transform:scale(.55) rotate(-16deg)}
+.ny-env.is-seal .ny-env-seal{opacity:0;transform:scale(.55) rotate(-16deg)}
 
 /* ---------- the book ---------- */
 .ny-book{
@@ -656,6 +656,12 @@ html,body{height:100%;overflow:hidden}
 }
 .ny-blk .ny-lab{margin-bottom:clamp(10px,2vh,16px)}
 
+@media (min-width:760px){
+  .ny-book-in{width:min(70vw,640px);height:min(84vh,740px);height:min(84svh,740px)}
+  .ny-leaf{padding:48px 46px 16px}
+  .ny-wish-p{font-size:24px}
+  .ny-gate-name{font-size:60px}
+}
 @media (prefers-reduced-motion: reduce){
   .ny-leaf{transition:none!important}
   .ny-blk{opacity:1!important;transform:none!important;transition:none!important}
@@ -1424,8 +1430,9 @@ html,body{height:100%;overflow:hidden}
 
     void env.offsetWidth;
     env.classList.add('is-on');
-    at(430, function () { env.classList.add('is-open'); });
-    at(2150, end);
+    at(520, function () { env.classList.add('is-seal'); });
+    at(980, function () { env.classList.add('is-open'); });
+    at(2600, end);
   }
 
   /* ---------- the book ---------- */
