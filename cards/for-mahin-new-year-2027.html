@@ -371,6 +371,309 @@ body{margin:0;background:var(--ink)}
   .ny-bloom,.ny-eyebrow,.ny-name,.ny-hair,.ny-cue{animation:none!important;opacity:1!important;transform:none!important}
   .ny-rev{opacity:1!important;transform:none!important;transition:none!important}
 }
+
+/* ============================================================
+   sealed card: gate, envelope, book
+   the card is closed until midnight; then it opens as a letter
+   and turns like a book
+   ============================================================ */
+html,body{height:100%;overflow:hidden}
+
+/* ---------- the gate ---------- */
+.ny-gate{
+  position:fixed;inset:0;z-index:8;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 24px;
+  background:
+    radial-gradient(88% 56% at 50% 16%, rgba(13,19,29,.92) 0%, rgba(5,7,12,.99) 64%),
+    var(--ink);
+  text-align:center;
+  opacity:0;
+  animation:ny-fade .8s var(--ease-out) .1s forwards;
+  transition:opacity .6s var(--ease-out);
+}
+.ny-gate--out{opacity:0!important;pointer-events:none}
+.ny-gate-in{width:100%;max-width:420px}
+.ny-gate-name{
+  margin:0;
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(34px,9.6vw,54px);line-height:1.06;letter-spacing:-.014em;
+  color:var(--ivory);
+}
+.ny-gate .ny-hair{margin-top:clamp(20px,3.6vh,28px)}
+.ny-gate-body{margin:clamp(24px,4.6vh,34px) 0 0}
+.ny-gate-lab{
+  margin:0 0 16px;
+  font-family:var(--sans);font-weight:500;font-size:9.5px;
+  letter-spacing:.32em;text-transform:uppercase;color:var(--gold-2);
+}
+.ny-gate-count{display:flex;justify-content:center;gap:clamp(12px,4.6vw,26px)}
+.ny-gate-unit{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:44px}
+.ny-gate-unit b{
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(27px,8vw,38px);line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:.01em;
+  color:var(--ivory);opacity:.96;
+}
+.ny-gate-unit i{
+  font-style:normal;font-family:var(--sans);font-weight:500;font-size:7.5px;
+  letter-spacing:.24em;text-transform:uppercase;color:rgba(var(--fg-rgb),.28);
+}
+.ny-gate-unit.is-off{display:none}
+.ny-gate-note{
+  margin:clamp(20px,3.6vh,26px) 0 0;
+  font-family:var(--sans);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(var(--fg-rgb),.24);
+}
+.ny-gate-open{
+  margin:0;
+  font-family:var(--serif);font-style:italic;
+  font-size:clamp(21px,5.6vw,27px);line-height:1.4;
+  color:var(--gold);
+  opacity:0;animation:ny-fade .6s var(--ease-out) forwards;
+}
+
+/* ---------- the envelope ---------- */
+.ny-env{
+  position:fixed;inset:0;z-index:9;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(72% 52% at 50% 44%, rgba(13,19,29,.97) 0%, rgba(5,7,12,.995) 70%);
+  opacity:0;pointer-events:none;
+  transition:opacity .5s var(--ease-out);
+}
+.ny-env.is-on{opacity:1;pointer-events:auto}
+.ny-env::before{
+  content:"";position:absolute;left:50%;top:50%;
+  width:min(120vw,720px);height:min(120vw,720px);margin:-50% 0 0 -50%;
+  transform:translate(0,0);
+  background:radial-gradient(circle, rgba(var(--gold-rgb),.14) 0%, rgba(var(--gold-rgb),.05) 32%, rgba(var(--gold-rgb),0) 62%);
+  pointer-events:none;
+}
+.ny-env-box{
+  position:relative;width:min(74vw,360px);aspect-ratio:1.52/1;
+  perspective:1100px;perspective-origin:50% 0;
+}
+/* the paper: a cream envelope on a dark page */
+.ny-env-body{
+  position:absolute;inset:0;z-index:2;
+  background:linear-gradient(160deg,#f4efe4 0%,#e6ddcb 62%,#d8ccb6 100%);
+  box-shadow:0 44px 90px -44px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.6) inset;
+}
+.ny-env-body::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:34%;
+  background:linear-gradient(to top, rgba(120,98,64,.10), rgba(120,98,64,0));
+}
+.ny-env-letter{
+  position:absolute;left:9%;right:9%;top:12%;bottom:10%;z-index:1;
+  display:flex;align-items:flex-start;justify-content:center;padding-top:14px;
+  background:linear-gradient(180deg,#fdfaf3,#efe8da);
+  border:1px solid rgba(120,98,64,.18);
+  color:#2b2418;
+  font-family:var(--serif);font-style:italic;font-size:13px;letter-spacing:.02em;
+  box-shadow:0 -10px 30px -22px rgba(0,0,0,.9);
+  transform:translateY(16%) scale(.99);opacity:0;
+  transition:transform 1s var(--ease-out), opacity .5s var(--ease-out);
+}
+.ny-env.is-open .ny-env-letter{transform:translateY(-55%) scale(1);opacity:1;transition-delay:.12s}
+.ny-env-flap{
+  position:absolute;left:0;right:0;top:0;height:60%;z-index:3;
+  background:linear-gradient(180deg,#f8f3e8 0%,#ece3d2 58%,#dfd4bf 100%);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  transform-origin:50% 0;
+  transform:rotateX(0deg);
+  transition:transform .8s cubic-bezier(.4,.02,.2,1), opacity .8s ease-in;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.28));
+}
+.ny-env.is-open .ny-env-flap{transform:rotateX(-74deg);opacity:0}
+.ny-env-seal{
+  position:absolute;left:50%;top:58%;width:48px;height:48px;margin:-24px 0 0 -24px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 30%, #e0c689, #ab8532 66%, #7d5f20 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.18), 0 10px 22px -8px rgba(0,0,0,.7);
+  font-family:var(--serif);font-style:italic;font-size:18px;color:#1c1608;
+  z-index:4;
+  transition:opacity .45s var(--ease-out), transform .55s var(--ease-out);
+}
+.ny-env.is-seal .ny-env-seal{opacity:0;transform:scale(.55) rotate(-16deg)}
+
+/* ---------- the book ---------- */
+.ny-book{
+  position:fixed;inset:0;z-index:5;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 10px;
+  perspective:1750px;perspective-origin:50% 46%;
+  opacity:0;transition:opacity .65s var(--ease-out);
+}
+.ny-book.is-on{opacity:1}
+.ny-book-in{
+  position:relative;
+  width:min(90vw,560px);
+  height:min(80vh,660px);
+  height:min(80svh,660px);
+  transform-style:preserve-3d;
+}
+.ny-leaf{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:clamp(30px,5.6vw,44px) clamp(20px,4.6vw,34px) 12px;
+  background:linear-gradient(177deg,#0c111a 0%,#090d15 56%,#070a11 100%);
+  border:1px solid rgba(var(--fg-rgb),.09);
+  box-shadow:0 54px 96px -54px rgba(0,0,0,.96), 0 1px 0 rgba(255,255,255,.03) inset;
+  transform-origin:left center;
+  backface-visibility:hidden;
+  transition:transform .64s cubic-bezier(.42,.02,.2,1), opacity .64s var(--ease-out);
+  will-change:transform;
+}
+.ny-leaf::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:20px;pointer-events:none;
+  background:linear-gradient(to right, rgba(0,0,0,.55), rgba(0,0,0,0));
+}
+.ny-leaf.turn-out,.ny-leaf.turn-in{transform:rotateY(-104deg);opacity:.25}
+.ny-leaf-body{flex:1;min-height:0;overflow:hidden;position:relative}
+.ny-leaf-body::after{content:"";display:block;height:12px}
+.ny-leaf--scroll .ny-leaf-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.ny-leaf-foot{display:flex;justify-content:center;padding-top:10px}
+.ny-folio{
+  font-family:var(--serif);font-style:italic;font-size:11px;
+  letter-spacing:.12em;color:rgba(var(--fg-rgb),.24);
+}
+.ny-blk{position:relative}
+
+/* page furniture */
+.ny-nav{
+  position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:30px;padding:8px 0;z-index:6;
+}
+.ny-nav-btn{
+  appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;
+  width:34px;height:34px;border-radius:50%;
+  border:1px solid rgba(var(--fg-rgb),.13);
+  color:rgba(var(--fg-rgb),.42);
+  font-family:var(--serif);font-size:16px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 0 2px;
+  transition:border-color .2s var(--ease-std), color .2s var(--ease-std), opacity .2s;
+}
+.ny-nav-btn:hover{border-color:rgba(var(--gold-rgb),.5);color:var(--gold)}
+.ny-nav-btn[disabled]{opacity:.22;pointer-events:none}
+.ny-book.nudge .ny-book-in{animation:ny-nudge .32s var(--ease-std)}
+@keyframes ny-nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-6px)}70%{transform:translateX(4px)}}
+
+/* ---------- book content ---------- */
+.ny-leaf--title .ny-leaf-body{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+}
+.ny-leaf--title .ny-hair{animation:none;transform:none;opacity:.55}
+.ny-title-name{
+  margin:0;
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(38px,10.6vw,66px);line-height:1.04;letter-spacing:-.016em;
+  color:var(--ivory);
+}
+.ny-title-hint{
+  margin:clamp(26px,4.4vh,34px) 0 0;
+  font-family:var(--sans);font-size:8.5px;font-weight:500;
+  letter-spacing:.26em;text-transform:uppercase;
+  color:rgba(var(--fg-rgb),.22);
+}
+.ny-epigraph .ny-recap{margin-bottom:0;max-width:30ch}
+.ny-salut{margin:0 0 clamp(14px,2.4vh,20px)}
+.ny-wish-p{
+  margin:0 0 .7em;
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(18px,4.6vw,23px);line-height:1.56;
+  letter-spacing:-.002em;color:var(--wish);
+}
+.ny-wish-p:last-child{margin-bottom:0}
+.ny-reason{
+  position:relative;margin:0 0 clamp(13px,2.2vh,19px);padding-left:22px;
+  font-family:var(--serif);font-size:clamp(16.5px,4.2vw,18.5px);line-height:1.58;
+  color:rgba(var(--fg-rgb),.84);text-wrap:pretty;
+}
+.ny-reason::before{
+  content:"";position:absolute;left:2px;top:.68em;
+  width:4px;height:4px;border-radius:50%;background:rgba(var(--gold-rgb),.85);
+}
+.ny-prom-i{
+  display:grid;grid-template-columns:28px 1fr;gap:0 6px;
+  padding:clamp(14px,2.4vh,20px) 0;
+  border-top:1px solid var(--rule);
+}
+.ny-prom-i:last-child{border-bottom:1px solid var(--rule)}
+.ny-prom-i p{
+  margin:0;font-size:15.5px;line-height:1.62;
+  color:var(--ivory-2);text-wrap:pretty;
+}
+.ny-letter-p{
+  margin:0 0 1em;
+  font-family:var(--serif);font-size:clamp(15.5px,4vw,17px);line-height:1.86;
+  color:rgba(var(--fg-rgb),.86);
+}
+.ny-letter-p:last-child{margin-bottom:0}
+.ny-letter-sign{
+  margin:clamp(16px,2.8vh,22px) 0 0;
+  font-family:var(--serif);font-style:italic;font-size:16px;
+  color:rgba(var(--gold-rgb),.95);
+}
+.ny-plate-wrap{display:flex;flex-direction:column;flex:1;min-height:0;height:100%}
+.ny-leaf--plate .ny-leaf-body{display:flex;flex-direction:column}
+.ny-plate{
+  display:flex;flex-direction:column;flex:1;min-height:0;margin:0;
+  padding:clamp(7px,1.6vw,10px);
+  background:var(--paper);
+  border:1px solid rgba(var(--fg-rgb),.10);
+  box-shadow:0 34px 64px -44px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.035) inset;
+}
+.ny-plate img{
+  display:block;flex:1 1 auto;min-height:0;width:100%;
+  object-fit:contain;object-position:center;
+}
+.ny-plate figcaption{
+  margin:clamp(8px,1.6vw,11px) 2px 2px;
+  font-family:var(--sans);font-size:11.5px;line-height:1.55;letter-spacing:.015em;
+  color:rgba(var(--fg-rgb),.44);
+}
+.ny-blk--close{text-align:center;display:flex;flex-direction:column;justify-content:center;height:100%;padding:0}
+.ny-blk--close .ny-sig{
+  margin:0;font-family:var(--serif);font-style:italic;font-size:19px;color:var(--gold);
+}
+.ny-blk--close .ny-year{
+  margin:16px 0 0;font-family:var(--sans);font-weight:500;font-size:10px;
+  letter-spacing:.34em;text-transform:uppercase;color:var(--ivory-4);
+}
+.ny-blk--close .ny-credit{
+  margin:14px 0 0;font-family:var(--sans);font-weight:400;font-size:9px;
+  letter-spacing:.22em;text-transform:uppercase;color:rgba(var(--fg-rgb),.3);
+}
+.ny-toast{text-align:center;padding:clamp(10px,3vh,22px) 0}
+.ny-toast p{
+  margin:0 auto;max-width:26ch;
+  font-family:var(--serif);font-style:italic;
+  font-size:clamp(18px,4.6vw,22px);line-height:1.5;color:var(--ivory);
+  text-wrap:balance;
+}
+.ny-blk .ny-lab{margin-bottom:clamp(10px,2vh,16px);margin-top:clamp(22px,3.4vh,32px)}
+.ny-leaf-body>.ny-blk:first-child .ny-lab{margin-top:0}
+.ny-blk .ny-epigraph{margin-bottom:clamp(10px,2vh,18px)}
+
+@media (min-width:760px){
+  .ny-book-in{width:min(70vw,640px);height:min(84vh,740px);height:min(84svh,740px)}
+  .ny-leaf{padding:48px 46px 16px}
+  .ny-wish-p{font-size:24px}
+  .ny-gate-name{font-size:60px}
+}
+@media (prefers-reduced-motion: reduce){
+  .ny-leaf{transition:none!important}
+  .ny-blk{opacity:1!important;transform:none!important;transition:none!important}
+  .ny-gate{animation:none;opacity:1}
+  .ny-env-flap,.ny-env-letter,.ny-env-seal{transition:none!important}
+}
+
+/* the sound pill stays reachable over the gate, the envelope and the book */
+.ny-sound{z-index:10}
+
 </style>
 </head>
 <body class="share">
@@ -929,12 +1232,17 @@ body{margin:0;background:var(--ink)}
         start();
       });
       label();
-      /* no gesture has reached the page yet: try to start it unmuted anyway */
+    }
+
+    /* the card tries to play the moment it opens; a browser that refuses arms
+       the first gesture instead */
+    function kick() {
+      if (!btn || !el || broken || on) return;
       toHook();
       start();
     }
 
-    return { bind: bind, stop: stop, start: start, isOn: function () { return on; } };
+    return { bind: bind, stop: stop, start: start, kick: kick, isOn: function () { return on; } };
   })();
 
   function fromURL() {
@@ -983,29 +1291,592 @@ body{margin:0;background:var(--ink)}
     Array.prototype.forEach.call(els, function (e) { io.observe(e); });
   }
 
+  /* ============================================================
+     the card is sealed until midnight, then it opens as a letter
+     and the rest is a book you turn
+     ============================================================ */
+
+  /* ?preview=ny27 shows the opened card before midnight, for review only */
+  var PREVIEW = false;
+  try {
+    PREVIEW = new URLSearchParams(global.location.search).get('preview') === 'ny27';
+  } catch (e) {}
+
+  var REDUCED = false;
+  try { REDUCED = global.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  function isOpen() { return PREVIEW || Date.now() >= DEADLINE; }
+
+  function romanNum(n) {
+    var m = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'],
+             [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']], out = '';
+    m.forEach(function (p) { while (n >= p[0]) { out += p[1]; n -= p[0]; } });
+    return out;
+  }
+
+  /* the opening plays once per visit; a reload after it has played goes straight in */
+  function openingSeen() {
+    try { return global.sessionStorage.getItem('ny27.opened') === '1'; } catch (e) { return false; }
+  }
+  function openingDone() {
+    try { global.sessionStorage.setItem('ny27.opened', '1'); } catch (e) {}
+  }
+
+  /* ---------- the gate ---------- */
+  var GATE = (function () {
+    var el = null, timer = null, fired = false, onDone = null;
+
+    function show(host, d, done) {
+      onDone = done;
+      var lang = d.lang === 'hi' ? 'hi' : 'en';
+      var L = lang === 'hi'
+        ? { lab: 'Aadhi raat ko khulega', d: 'din', h: 'ghante', m: 'minute', s: 'second', note: '1 January 2027 \u00b7 12:00 AM' }
+        : { lab: 'Opens at midnight', d: 'days', h: 'hours', m: 'minutes', s: 'seconds', note: '1 January 2027 \u00b7 12:00 AM' };
+
+      el = document.createElement('div');
+      el.className = 'ny-gate';
+      el.innerHTML =
+        '<div class="ny-gate-in">' +
+          '<p class="ny-eyebrow">New Year ' + esc(d.year || '2027') + '</p>' +
+          '<h1 class="ny-gate-name">' + esc(d.to || 'you') + '</h1>' +
+          '<span class="ny-hair" aria-hidden="true"></span>' +
+          '<div class="ny-gate-body">' +
+            '<p class="ny-gate-lab">' + esc(L.lab) + '</p>' +
+            '<div class="ny-gate-count">' +
+              '<span class="ny-gate-unit" data-u="0"><b>00</b><i>' + esc(L.d) + '</i></span>' +
+              '<span class="ny-gate-unit" data-u="1"><b>00</b><i>' + esc(L.h) + '</i></span>' +
+              '<span class="ny-gate-unit" data-u="2"><b>00</b><i>' + esc(L.m) + '</i></span>' +
+              '<span class="ny-gate-unit" data-u="3"><b>00</b><i>' + esc(L.s) + '</i></span>' +
+            '</div>' +
+            '<p class="ny-gate-note">' + esc(L.note) + '</p>' +
+          '</div>' +
+        '</div>';
+      host.appendChild(el);
+
+      var units = el.querySelectorAll('.ny-gate-unit');
+      var nums = [units[0].querySelector('b'), units[1].querySelector('b'), units[2].querySelector('b'), units[3].querySelector('b')];
+
+      function paint() {
+        var ms = DEADLINE - Date.now();
+        if (ms <= 0) { stop(); finish(); return; }
+        var t = Math.floor(ms / 1000);
+        var v = [Math.floor(t / 86400), Math.floor((t % 86400) / 3600), Math.floor((t % 3600) / 60), t % 60];
+        nums[0].textContent = pad(v[0]);
+        nums[1].textContent = pad(v[1]);
+        nums[2].textContent = pad(v[2]);
+        nums[3].textContent = pad(v[3]);
+        units[0].classList.toggle('is-off', v[0] === 0);
+      }
+
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+      function finish() {
+        if (fired) return;
+        fired = true;
+        stop();
+        var body = el.querySelector('.ny-gate-body');
+        if (body) body.innerHTML = '<p class="ny-gate-open">It is midnight.</p>';
+        setTimeout(function () {
+          el.classList.add('ny-gate--out');
+          setTimeout(function () {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+            if (onDone) onDone();
+          }, 620);
+        }, REDUCED ? 200 : 900);
+      }
+
+      paint();
+      if (!fired) timer = setInterval(paint, 1000);
+      global.NY.gateFinish = finish;
+    }
+
+    return { show: show };
+  })();
+
+  /* ---------- the envelope ---------- */
+  function playOpening(host, d, done) {
+    if (REDUCED || openingSeen()) { openingDone(); done(); return; }
+
+    var env = document.createElement('div');
+    env.className = 'ny-env';
+    env.innerHTML =
+      '<div class="ny-env-box">' +
+        '<div class="ny-env-body"></div>' +
+        '<div class="ny-env-letter">For ' + esc(d.to || 'you') + '</div>' +
+        '<div class="ny-env-flap"></div>' +
+        '<div class="ny-env-seal">' + esc(String(d.to || 'M').charAt(0).toUpperCase()) + '</div>' +
+      '</div>';
+    host.appendChild(env);
+
+    var timers = [], finished = false;
+
+    function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+    function clearAll() { timers.forEach(clearTimeout); timers.length = 0; }
+
+    function end() {
+      if (finished) return;
+      finished = true;
+      clearAll();
+      document.removeEventListener('pointerdown', end, true);
+      document.removeEventListener('keydown', end, true);
+      env.classList.remove('is-on');
+      openingDone();
+      setTimeout(function () {
+        if (env.parentNode) env.parentNode.removeChild(env);
+        done();
+      }, 420);
+    }
+
+    document.addEventListener('pointerdown', end, true);
+    document.addEventListener('keydown', end, true);
+
+    void env.offsetWidth;
+    env.classList.add('is-on');
+    at(520, function () { env.classList.add('is-seal'); });
+    at(980, function () { env.classList.add('is-open'); });
+    at(2600, end);
+  }
+
+  /* ---------- the book ---------- */
+  var BOOK = (function () {
+    var pages = [], idx = 0, busy = false, root = null, inner = null, data = null, nav = null;
+
+    function blocksFor(d) {
+      var name = d.to || 'you';
+      var B = [];
+      function add(kind, html, glue, keep) { B.push({ kind: kind, html: html, glue: !!glue, keep: keep || '' }); }
+
+      if (d.recap) add('epigraph', '<div class="ny-epigraph"><p class="ny-recap">' + esc(d.recap) + '</p></div>');
+
+      if (d.wish) {
+        add('salut', '<p class="ny-salut">Dear ' + esc(name) + ',</p>', true);
+        d.wish.split(/\n+/).forEach(function (p) {
+          var t = p.trim();
+          if (t) add('wish', '<p class="ny-wish-p">' + esc(t) + '</p>');
+        });
+      }
+
+      if (d.reasons.length) {
+        add('label', '<h2 class="ny-lab">Reasons</h2>', true, 'reasons');
+        d.reasons.forEach(function (r) {
+          if (String(r).trim()) add('reason', '<p class="ny-reason">' + esc(r) + '</p>', false, 'reasons');
+        });
+      }
+
+      if (d.promises.length) {
+        var lab = d.promises.length === 1 ? 'One promise'
+          : (['', 'One', 'Two', 'Three'][d.promises.length] || d.promises.length) + ' promises';
+        add('label', '<h2 class="ny-lab">' + esc(lab) + '</h2>', true, 'promises');
+        d.promises.forEach(function (p, i) {
+          if (String(p).trim()) add('promise', '<div class="ny-prom-i"><span class="ny-num" aria-hidden="true">' + romanNum(i + 1) + '</span><p>' + esc(p) + '</p></div>', false, 'promises');
+        });
+      }
+
+      if (d.photos.length) add('plates', '', false);
+
+      if (d.letter) {
+        add('label', '<h2 class="ny-lab">A letter</h2>', true);
+        d.letter.split(/\n+/).forEach(function (p) {
+          var t = p.trim();
+          if (t) add('letter', '<p class="ny-letter-p">' + esc(t) + '</p>');
+        });
+        add('sign', '<p class="ny-letter-sign">' + esc(d.sign) + '</p>');
+      }
+
+      if (d.toast) add('toast', '<div class="ny-toast"><p>' + esc(d.toast) + '</p></div>');
+
+      add('close', '<div class="ny-blk--close">' +
+        '<p class="ny-sig">' + esc(d.sign) + '</p>' +
+        '<p class="ny-year">New Year ' + esc(d.year || '2027') + '</p>' +
+        '<p class="ny-credit">Dilruba Dilnasheen \u00b7 Rito Riba</p>' +
+        '</div>');
+
+      return B;
+    }
+
+    function leaf(cls) {
+      var el = document.createElement('div');
+      el.className = 'ny-leaf' + (cls ? ' ' + cls : '');
+      el.setAttribute('role', 'group');
+      el.innerHTML = '<div class="ny-leaf-body"></div><div class="ny-leaf-foot"><span class="ny-folio"></span></div>';
+      return el;
+    }
+
+    function titlePage(d) {
+      var el = leaf('ny-leaf--title');
+      el.querySelector('.ny-leaf-body').innerHTML =
+        '<p class="ny-eyebrow">New Year ' + esc(d.year || '2027') + '</p>' +
+        '<h1 class="ny-title-name">' + esc(d.to || 'you') + '</h1>' +
+        '<span class="ny-hair" aria-hidden="true"></span>' +
+        '<p class="ny-title-hint">Turn the page</p>';
+      el.style.visibility = 'hidden';
+      el.style.zIndex = 1;
+      inner.appendChild(el);
+      return { el: el, kind: 'title' };
+    }
+
+    function platePage(photo, i) {
+      var el = leaf('ny-leaf--plate');
+      el.querySelector('.ny-leaf-body').innerHTML =
+        '<figure class="ny-plate"><img src="' + esc(photo.src) + '" alt="Photograph ' + (i + 1) + '" decoding="async">' +
+        (photo.cap ? '<figcaption>' + esc(photo.cap) + '</figcaption>' : '') + '</figure>';
+      el.style.visibility = 'hidden';
+      el.style.zIndex = 1;
+      inner.appendChild(el);
+      return { el: el, kind: 'plate' };
+    }
+
+
+    /* how much of the page the content actually uses, so a page can be left with
+       a margin at the foot instead of ending flush with the edge */
+    function usedHeight(body) {
+      var kids = body.children;
+      if (!kids.length) return 0;
+      var top = body.getBoundingClientRect().top;
+      return kids[kids.length - 1].getBoundingClientRect().bottom - top;
+    }
+
+    function fits(body, slack) {
+      if (body.scrollHeight > body.clientHeight + 1) return false;
+      return usedHeight(body) <= body.clientHeight - (slack == null ? 18 : slack);
+    }
+
+    function newPage() {
+      var el = leaf();
+      inner.appendChild(el);
+      el.style.visibility = 'hidden';
+      el.style.zIndex = 1;
+      var rec = { el: el, body: el.querySelector('.ny-leaf-body'), kind: 'text' };
+      if (global.__DBG) global.__DBG.push('newpage h=' + rec.body.clientHeight);
+      return rec;
+    }
+
+    function layout(d) {
+      inner.innerHTML = '';
+      pages = [];
+      var blocks = blocksFor(d);
+      var cur = null, lastGlue = null, keepGroup = [], keepName = '';
+
+      pages.push(titlePage(d));
+
+      blocks.forEach(function (b, i) {
+        if (b.kind === 'plates') {
+          if (cur) { pages.push(cur); cur = null; lastGlue = null; keepGroup = []; }
+          d.photos.forEach(function (p, j) { pages.push(platePage(p, j)); });
+          return;
+        }
+
+        var el = document.createElement('div');
+        el.className = 'ny-blk' + (b.keep ? ' ny-keep ny-keep--' + b.keep : '');
+        el.innerHTML = b.html;
+
+        if (!cur) cur = newPage();
+        cur.body.appendChild(el);
+
+        var over = !fits(cur.body);
+        if (over) {
+          cur.body.removeChild(el);
+          var carry = [];
+          if (b.keep && b.keep === keepName && keepGroup.length && keepGroup[0].parentNode === cur.body) {
+            keepGroup.slice().forEach(function (x) { carry.push(x); });
+          } else if (lastGlue && lastGlue.parentNode === cur.body && cur.body.lastElementChild === lastGlue) {
+            carry.push(lastGlue);
+          }
+          carry.forEach(function (x) { cur.body.removeChild(x); });
+          if (!cur.body.children.length && !carry.length) {
+            /* one block that cannot fit on its own: let that page scroll */
+            cur.body.appendChild(el);
+            cur.el.classList.add('ny-leaf--scroll');
+            pages.push(cur);
+            cur = null;
+            lastGlue = null;
+            keepGroup = [];
+            keepName = '';
+          } else if (!cur.body.children.length) {
+            /* the keep-group was the whole page: reuse this page */
+            carry.forEach(function (x) { cur.body.appendChild(x); });
+            cur.body.appendChild(el);
+            keepGroup = b.keep ? carry.concat([el]) : [];
+            keepName = b.keep || '';
+            lastGlue = b.glue ? el : null;
+          } else {
+            pages.push(cur);
+            cur = newPage();
+            carry.forEach(function (x) { cur.body.appendChild(x); });
+            cur.body.appendChild(el);
+            keepGroup = b.keep ? carry.concat([el]) : [];
+            keepName = b.keep || '';
+            lastGlue = b.glue ? el : null;
+          }
+        } else {
+          lastGlue = b.glue ? el : null;
+          if (b.keep) {
+            if (b.keep !== keepName) { keepGroup = []; keepName = b.keep; }
+            keepGroup.push(el);
+          } else {
+            keepGroup = [];
+            keepName = '';
+          }
+        }
+      });
+
+      if (cur) pages.push(cur);
+
+      /* measure, settle, measure again: the second pass catches pages whose
+         height only lands once the first split has been laid out */
+      fitPages();
+      void inner.offsetHeight;
+      fitPages();
+      void inner.offsetHeight;
+      fitPages();
+      numberPages();
+      resettle();
+      numberPages();
+    }
+
+
+    /* the fill above measures with whatever font is ready; this pass re-checks
+       every text page after the type is in place and splits anything that still
+       runs past the bottom edge, so no page can ever clip its content */
+    function fitPages() {
+      for (var i = 0; i < pages.length; i++) {
+        var p = pages[i];
+        if (p.kind !== 'text' || !p.body) continue;
+        var guard = 0;
+        while (!fits(p.body) && p.body.children.length > 1 && guard++ < 30) {
+          var last = p.body.lastElementChild;
+          var np = newPage();
+          np.body.appendChild(last);
+          var head = np.body.firstElementChild;
+          var prev = p.body.lastElementChild;
+          if (prev && prev.querySelector && prev.querySelector('.ny-lab')) {
+            np.body.insertBefore(prev, head);
+          }
+          pages.splice(i + 1, 0, np);
+        }
+        if (!fits(p.body, 0)) p.el.classList.add('ny-leaf--scroll');
+      }
+    }
+
+    /* the pages are measured before the leaves are attached, and attaching plus
+       font loading can make a page grow a little. This pass re-checks real
+       heights and keeps moving the last block on until every page fits. */
+    function resettle() {
+      var guard = 0, moved = true;
+      while (moved && guard++ < 60) {
+        moved = false;
+        for (var i = 0; i < pages.length; i++) {
+          var p = pages[i];
+          if (p.kind !== 'text' || !p.body) continue;
+          if (p.body.scrollHeight - p.body.clientHeight <= 1) continue;
+          var kids = p.body.children;
+          if (kids.length < 2) continue;
+          var runStart = kids.length - 1;
+          var km = (kids[runStart].className || '').match(/ny-keep--[a-z]+/);
+          if (km) {
+            while (runStart > 0 && (' ' + kids[runStart - 1].className + ' ').indexOf(' ' + km[0] + ' ') > -1) runStart--;
+          }
+          /* a page that is nothing but one keep block is never broken apart */
+          if (runStart === 0) continue;
+          var move = [];
+          for (var g = runStart; g < kids.length; g++) move.push(kids[g]);
+          var np = newPage();
+          move.forEach(function (x) { np.body.appendChild(x); });
+          var head = np.body.firstElementChild;
+          var prev = p.body.lastElementChild;
+          if (prev && prev.querySelector && prev.querySelector('.ny-lab')) {
+            np.body.insertBefore(prev, head);
+          }
+          pages.splice(i + 1, 0, np);
+          numberPages();
+          moved = true;
+          break;
+        }
+      }
+      pages.forEach(function (p) {
+        if (p.kind === 'text' && p.body && p.body.scrollHeight - p.body.clientHeight > 1) {
+          p.el.classList.add('ny-leaf--scroll');
+        }
+      });
+    }
+
+    function numberPages() {
+      /* if the leaves are not in page order, put every one of them back in
+         order; skipping already-attached leaves left stale ones at the end */
+      var mis = inner.children.length !== pages.length, k;
+      if (!mis) {
+        for (k = 0; k < pages.length; k++) {
+          if (inner.children[k] !== pages[k].el) { mis = true; break; }
+        }
+      }
+      if (mis) {
+        pages.forEach(function (p) { inner.appendChild(p.el); });
+      }
+      pages.forEach(function (p, i) {
+        var f = p.el.querySelector('.ny-folio');
+        if (f) f.textContent = p.kind === 'title' ? '' : romanNum(i + 1);
+      });
+    }
+
+    function paintCurrent(i) {
+      numberPages();
+      pages.forEach(function (p, j) {
+        var on = j === i;
+        p.el.style.visibility = on ? 'visible' : 'hidden';
+        p.el.style.zIndex = on ? 3 : 1;
+        p.el.classList.toggle('is-on', on);
+        p.el.setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      idx = i;
+      if (nav) {
+        nav.firstElementChild.disabled = i === 0;
+        nav.lastElementChild.disabled = i === pages.length - 1;
+      }
+    }
+
+    function turn(dir) {
+      if (busy || !pages.length) return;
+      var n = idx + dir;
+      if (n < 0 || n >= pages.length) {
+        if (root) {
+          root.classList.remove('nudge');
+          void root.offsetWidth;
+          root.classList.add('nudge');
+          setTimeout(function () { if (root) root.classList.remove('nudge'); }, 340);
+        }
+        return;
+      }
+      busy = true;
+      var out = pages[idx].el, inc = pages[n].el;
+      inc.style.visibility = 'visible';
+
+      if (dir > 0) {
+        out.style.zIndex = 4;
+        inc.style.zIndex = 3;
+        inc.classList.add('is-on');
+        out.classList.add('turn-out');
+      } else {
+        inc.style.zIndex = 4;
+        out.style.zIndex = 3;
+        inc.classList.add('turn-in');
+        void inc.offsetWidth;
+        requestAnimationFrame(function () {
+          inc.classList.remove('turn-in');
+          inc.classList.add('is-on');
+        });
+      }
+
+      var wait = REDUCED ? 0 : 640;
+      setTimeout(function () {
+        out.style.visibility = 'hidden';
+        out.classList.remove('turn-out', 'is-on');
+        out.style.zIndex = 1;
+        inc.style.zIndex = 3;
+        paintCurrent(n);
+        busy = false;
+      }, wait);
+    }
+
+    function build(host, d) {
+      data = d;
+      root = document.createElement('div');
+      root.className = 'ny-book';
+      inner = document.createElement('div');
+      inner.className = 'ny-book-in';
+      root.appendChild(inner);
+
+      nav = document.createElement('div');
+      nav.className = 'ny-nav';
+      nav.innerHTML =
+        '<button class="ny-nav-btn" type="button" aria-label="Previous page">\u2039</button>' +
+        '<button class="ny-nav-btn" type="button" aria-label="Next page">\u203a</button>';
+      root.appendChild(nav);
+      host.appendChild(root);
+
+      layout(d);
+      paintCurrent(0);
+      if (PREVIEW) {
+        try {
+          var pg = new URLSearchParams(global.location.search).get('page');
+          if (pg !== null) goto(Number(pg) - 1);
+        } catch (e) {}
+      }
+
+      nav.firstElementChild.addEventListener('click', function (e) { e.stopPropagation(); turn(-1); });
+      nav.lastElementChild.addEventListener('click', function (e) { e.stopPropagation(); turn(1); });
+
+      /* tap the right side to go on, the left side to go back */
+      root.addEventListener('click', function (ev) {
+        if (ev.target.closest('.ny-nav')) return;
+        var r = inner.getBoundingClientRect();
+        var x = ev.clientX - r.left;
+        turn(x > r.width * 0.38 ? 1 : -1);
+      });
+
+      var sx = 0, sy = 0, tracking = false;
+      root.addEventListener('pointerdown', function (ev) { sx = ev.clientX; sy = ev.clientY; tracking = true; });
+      root.addEventListener('pointerup', function (ev) {
+        if (!tracking) return;
+        tracking = false;
+        var dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (Math.abs(dx) > 46 && Math.abs(dy) < 70) turn(dx < 0 ? 1 : -1);
+      });
+      root.addEventListener('pointercancel', function () { tracking = false; });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { ev.preventDefault(); turn(1); }
+        else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); turn(-1); }
+      });
+
+      var rt = null;
+      global.addEventListener('resize', function () {
+        if (rt) clearTimeout(rt);
+        rt = setTimeout(function () {
+          var keep = idx;
+          layout(data);
+          paintCurrent(Math.min(keep, pages.length - 1));
+        }, 260);
+      });
+
+      void root.offsetWidth;
+      root.classList.add('is-on');
+
+      return pages.length;
+    }
+
+    function goto(n) {
+      n = Math.round(Number(n));
+      if (!pages.length || !(n >= 0) || n > pages.length - 1) return false;
+      paintCurrent(n);
+      return true;
+    }
+
+    return { build: build, turn: turn, goto: goto, count: function () { return pages.length; } };
+  })();
+
+  /* ---------- mounting ---------- */
   function mount(host, data) {
     var d = clean(data);
     host.setAttribute('data-theme', d.theme);
     document.documentElement.setAttribute('data-theme', d.theme);
-    host.innerHTML = render(d);
-    startCountdown(host);
+    host.innerHTML =
+      '<button class="ny-sound" id="ny-sound" type="button" aria-pressed="false">Sound off</button>' +
+      '<audio id="ny-track" preload="auto" playsinline aria-hidden="true" src="https://nowshirwan.me/wish/dilruba-dilnasheen-rito-riba.mp3"></audio>';
     SOUND.bind(host);
-    watchHero(host);
     return d;
   }
 
-  /* the sound control belongs to the opening, so it steps out of the way
-     once the hero has scrolled past */
-  function watchHero(host) {
-    var btn = host.querySelector('#ny-sound');
-    var hero = host.querySelector('.ny-hero');
-    if (!btn || !hero || !('IntersectionObserver' in global)) return;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        btn.classList.toggle('ny-sound--away', !en.isIntersecting);
-      });
-    }, { threshold: 0.25 });
-    io.observe(hero);
+  function openCard(host, d) {
+    playOpening(host, d, function () {
+      /* the card is set in two webfonts; measure the pages only once they are in,
+         or a page fitted against the fallback face can clip its last lines */
+      var go = function () { BOOK.build(host, d); SOUND.kick(); };
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(go).catch(go);
+      } else {
+        go();
+      }
+    });
   }
 
   function boot() {
@@ -1014,17 +1885,9 @@ body{margin:0;background:var(--ink)}
     var data = global.__CARD__ ? clean(global.__CARD__) : fromURL();
     var d = mount(host, data);
     document.title = 'For ' + (d.to || 'you') + ' \u2014 New Year ' + (d.year || '2027');
-    observe(host);
+    if (isOpen()) openCard(host, d);
+    else GATE.show(host, d, function () { openCard(host, d); });
   }
-
-  /* theme rules go in as soon as the script runs */
-  (function injectThemes() {
-    if (document.getElementById('ny-themes')) return;
-    var s = document.createElement('style');
-    s.id = 'ny-themes';
-    s.textContent = themeCSS();
-    (document.head || document.documentElement).appendChild(s);
-  })();
 
   global.NY = {
     THEMES: THEMES,
@@ -1036,13 +1899,10 @@ body{margin:0;background:var(--ink)}
     clean: clean,
     esc: esc,
     fromURL: fromURL,
-    observe: observe,
     mount: mount,
-    startCountdown: startCountdown,
-    countdownState: countdownState,
-    buildPad: buildPad,
-    sound: SOUND,
-    boot: boot
+    boot: boot,
+    book: BOOK,
+    gate: GATE
   };
 
   if (global.__NY_MANUAL__ !== true) {
@@ -1050,6 +1910,7 @@ body{margin:0;background:var(--ink)}
     else boot();
   }
 })(window);
+
 </script>
 </body>
 </html>
