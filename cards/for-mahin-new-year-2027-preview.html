@@ -1457,9 +1457,9 @@ html,body{height:100%;overflow:hidden}
       }
 
       if (d.reasons.length) {
-        add('label', '<h2 class="ny-lab">Reasons</h2>', true);
+        add('label', '<h2 class="ny-lab">Reasons</h2>', true, true);
         d.reasons.forEach(function (r) {
-          if (String(r).trim()) add('reason', '<p class="ny-reason">' + esc(r) + '</p>');
+          if (String(r).trim()) add('reason', '<p class="ny-reason">' + esc(r) + '</p>', false, true);
         });
       }
 
