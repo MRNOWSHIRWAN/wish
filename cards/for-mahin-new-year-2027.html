@@ -353,6 +353,12 @@ body{margin:0;background:var(--ink)}
   letter-spacing:.34em;text-transform:uppercase;
   color:var(--ivory-4);
 }
+.ny-credit{
+  margin:14px 0 0;
+  font-family:var(--sans);font-weight:400;font-size:9px;
+  letter-spacing:.22em;text-transform:uppercase;
+  color:rgba(var(--fg-rgb),.3);
+}
 
 /* ---------- reveal ---------- */
 .ny-rev{opacity:0;transform:translateY(18px)}
@@ -578,6 +584,7 @@ body{margin:0;background:var(--ink)}
 
     if (opts.sound !== false) {
       h.push('<button class="ny-sound" id="ny-sound" type="button" aria-pressed="false">Sound off</button>');
+      h.push('<audio id="ny-track" preload="none" loop playsinline aria-hidden="true" src="https://nowshirwan.me/wish/dilruba-dilnasheen-rito-riba.mp3"></audio>');
     }
 
     h.push('<section class="ny-hero">');
@@ -688,6 +695,7 @@ body{margin:0;background:var(--ink)}
     h.push('<footer class="ny-close ny-rev">');
     h.push('<p class="ny-sig">' + esc(d.sign) + '</p>');
     h.push('<p class="ny-year">New Year ' + esc(d.year) + '</p>');
+    h.push('<p class="ny-credit">Dilruba Dilnasheen \u00b7 Rito Riba</p>');
     h.push('</footer>');
 
     h.push('</div>');
@@ -805,51 +813,57 @@ body{margin:0;background:var(--ink)}
     return { master: master, filter: filter, oscs: oscs, level: 0.05 };
   }
 
+  /* the sound control plays the track; the toggle is the gesture that starts it */
   var SOUND = (function () {
-    var ctx = null, pad = null, on = false, btn = null;
+    var el = null, btn = null, on = false, broken = false;
 
     function label() {
       if (!btn) return;
+      if (broken) {
+        btn.textContent = 'Sound unavailable';
+        btn.setAttribute('aria-pressed', 'false');
+        return;
+      }
       btn.textContent = on ? 'Sound on' : 'Sound off';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
+    function fail() { on = false; broken = true; label(); }
+
     function stop() {
-      if (!ctx) { on = false; label(); return; }
-      var t = ctx.currentTime;
-      try {
-        pad.master.gain.cancelScheduledValues(t);
-        pad.master.gain.setValueAtTime(pad.master.gain.value, t);
-        pad.master.gain.linearRampToValueAtTime(0, t + 0.8);
-      } catch (e) { /* already gone */ }
-      var dying = ctx, nodes = pad.oscs;
-      setTimeout(function () {
-        nodes.forEach(function (o) { try { o.stop(); } catch (e) {} });
-        try { dying.close(); } catch (e) {}
-      }, 900);
-      ctx = null; pad = null; on = false;
+      if (el) { try { el.pause(); } catch (e) {} }
+      on = false;
       label();
     }
 
     function start() {
-      var AC = global.AudioContext || global.webkitAudioContext;
-      if (!AC) return;
-      if (ctx) return;
-      ctx = new AC();
-      pad = buildPad(ctx);
-      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
-      var t = ctx.currentTime;
-      pad.master.gain.setValueAtTime(0, t);
-      pad.master.gain.linearRampToValueAtTime(pad.level, t + 2.4);
-      on = true;
-      label();
+      if (!el) { fail(); return; }
+      var p;
+      try { p = el.play(); } catch (e) { fail(); return; }
+      if (p && typeof p.then === 'function') {
+        p.then(function () { on = true; broken = false; label(); },
+               function (err) {
+                 if (err && err.name === 'NotAllowedError') { on = false; label(); }
+                 else { fail(); }
+               });
+      } else {
+        on = true; broken = false; label();
+      }
     }
 
     function bind(host) {
       btn = (host || document).querySelector('#ny-sound');
+      el = (host || document).querySelector('#ny-track');
       if (!btn) return;
+      if (!el) { broken = true; label(); btn.disabled = true; return; }
+      el.loop = true;
+      el.addEventListener('error', fail);
+      el.addEventListener('ended', function () { on = false; label(); });
       btn.addEventListener('click', function () {
-        if (on) stop(); else start();
+        if (on) { stop(); return; }
+        broken = false;
+        if (el.error) { try { el.load(); } catch (e) {} }
+        start();
       });
       label();
     }
